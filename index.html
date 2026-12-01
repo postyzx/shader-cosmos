@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Shader Cosmos — Real-time WebGL2 / GLSL procedural shader gallery and interactive playground featuring Event Horizon, Voronoi Plasma, Liquid Mercury, and Aurora Ribbons." />
+  <meta name="theme-color" content="#05060a" />
+  <title>Shader Cosmos — Real-Time GLSL Procedural Gallery</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Full-viewport hardware-accelerated WebGL stage -->
+  <canvas id="gl-canvas" aria-label="Interactive real-time WebGL procedural shader canvas"></canvas>
+
+  <!-- WebGL fallback notice (shown only if GPU context cannot initialize) -->
+  <div id="webgl-fallback" class="fallback-screen" hidden role="alert">
+    <div class="fallback-card glass-surface">
+      <p class="eyebrow">GRAPHICS CONTEXT UNAVAILABLE</p>
+      <h1>WebGL Required</h1>
+      <p id="fallback-message">Shader Cosmos requires a WebGL-capable browser and GPU context to compile real-time GLSL shaders.</p>
+    </div>
+  </div>
+
+  <!-- Minimal floating pill when HUD is hidden via H key -->
+  <button id="hud-restore-pill" class="hud-restore-pill glass-surface" type="button" aria-label="Restore interface HUD" hidden>
+    <span class="pulse-dot"></span>
+    <span>SHOW HUD</span>
+    <kbd>H</kbd>
+  </button>
+
+  <!-- Architectural Translucent Glass HUD -->
+  <div id="hud-layer" class="hud-layer">
+    <!-- Top Architectural Header -->
+    <header class="hud-topbar">
+      <div class="brand-cluster glass-surface">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="orbit-ring"></span>
+          <span class="orbit-core"></span>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">SHADER COSMOS</span>
+          <span class="brand-sub">GLSL PROCEDURAL GALLERY</span>
+        </div>
+      </div>
+
+      <div class="telemetry-bar glass-surface" aria-live="polite">
+        <div class="telemetry-item">
+          <span class="t-label">FPS</span>
+          <span id="fps-value" class="t-value accent-fps">60</span>
+        </div>
+        <span class="t-divider" aria-hidden="true"></span>
+        <div class="telemetry-item hide-xs">
+          <span class="t-label">RES</span>
+          <span id="res-value" class="t-value">1920×1080</span>
+        </div>
+        <span class="t-divider hide-xs" aria-hidden="true"></span>
+        <div class="telemetry-item hide-sm">
+          <span class="t-label">CTX</span>
+          <span id="ctx-value" class="t-value">WEBGL2</span>
+        </div>
+      </div>
+
+      <div class="action-cluster glass-surface">
+        <button id="btn-play" class="icon-btn" type="button" title="Play / Pause (Space)" aria-label="Play or pause shader animation" aria-pressed="false">
+          <svg id="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="5" x2="8" y2="19"></line><line x1="16" y1="5" x2="16" y2="19"></line></svg>
+          <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor" hidden><polygon points="7,5 20,12 7,19"></polygon></svg>
+          <span class="btn-label hide-md">Pause</span>
+        </button>
+
+        <button id="btn-export" class="icon-btn accent-btn" type="button" title="Export 1920×1080 PNG Snapshot (S)" aria-label="Export 1080p PNG Snapshot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-label">1080p PNG</span>
+        </button>
+
+        <button id="btn-code" class="icon-btn" type="button" title="Inspect GLSL Source (G)" aria-label="Inspect GLSL source code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span class="btn-label hide-lg">GLSL</span>
+        </button>
+
+        <button id="btn-inspector-toggle" class="icon-btn mobile-only" type="button" title="Toggle Uniform Controls" aria-label="Toggle uniform controls panel" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>
+        </button>
+
+        <button id="btn-hide-hud" class="icon-btn" type="button" title="Hide UI (H)" aria-label="Hide user interface">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+          <kbd class="hide-md">H</kbd>
+        </button>
+      </div>
+    </header>
+
+    <!-- Right-side Floating Uniform Inspector -->
+    <aside id="inspector-panel" class="inspector-panel glass-surface" aria-label="Shader Uniform Controls">
+      <div class="panel-header">
+        <div>
+          <p class="eyebrow">UNIFORM INSPECTOR</p>
+          <h2 id="active-shader-name" class="panel-title">Event Horizon</h2>
+        </div>
+        <span id="active-shader-index" class="scene-badge">01 / 04</span>
+      </div>
+
+      <p id="active-shader-desc" class="panel-desc">
+        Schwarzschild gravitational lensing with relativistic Doppler accretion filaments.
+      </p>
+
+      <div class="uniform-group">
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-speed">SPEED <span class="u-var">u_speed</span></label>
+            <output id="val-speed" for="slider-speed">1.00×</output>
+          </div>
+          <input id="slider-speed" type="range" min="0" max="2.5" step="0.01" value="1.0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-scale">SCALE / ZOOM <span class="u-var">u_scale</span></label>
+            <output id="val-scale" for="slider-scale">1.00×</output>
+          </div>
+          <input id="slider-scale" type="range" min="0.45" max="2.6" step="0.01" value="1.0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-hue">COLOR SHIFT <span class="u-var">u_hue</span></label>
+            <output id="val-hue" for="slider-hue">0°</output>
+          </div>
+          <input id="slider-hue" type="range" min="0" max="1" step="0.005" value="0.0" class="hue-slider" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-intensity">INTENSITY <span class="u-var">u_intensity</span></label>
+            <output id="val-intensity" for="slider-intensity">1.00</output>
+          </div>
+          <input id="slider-intensity" type="range" min="0.4" max="2.1" step="0.01" value="1.0" />
+        </div>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <div class="meta-controls">
+        <div class="mouse-readout">
+          <span class="eyebrow">POINTER <span class="u-var">u_mouse</span></span>
+          <span id="mouse-coords" class="mono-val">0.50, 0.50</span>
+        </div>
+
+        <div class="toggle-pair">
+          <button id="btn-orbit" class="chip-btn active" type="button" title="Toggle interactive mouse reaction vs gentle autonomous orbit">
+            <span class="chip-dot"></span>
+            <span id="orbit-label">Mouse Reactive</span>
+          </button>
+          <button id="btn-quality" class="chip-btn" type="button" title="Switch render pixel ratio between balanced and ultra HiDPI">
+            <span id="quality-label">HiDPI Auto</span>
+          </button>
+        </div>
+
+        <div class="panel-footer-actions">
+          <button id="btn-randomize" class="subtle-btn" type="button">Randomize</button>
+          <button id="btn-reset" class="subtle-btn" type="button">Reset <kbd>R</kbd></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Bottom Gallery Dock -->
+    <nav class="gallery-dock glass-surface" aria-label="Shader Scene Selector">
+      <div id="shader-tabs" class="shader-tabs" role="tablist">
+        <!-- Populated cleanly via app.js from SHADER_SCENES -->
+      </div>
+    </nav>
+  </div>
+
+  <!-- GLSL Source Inspector Modal -->
+  <div id="code-modal" class="code-modal" hidden role="dialog" aria-modal="true" aria-labelledby="code-modal-title">
+    <div class="code-modal-backdrop" id="code-modal-backdrop"></div>
+    <div class="code-modal-dialog glass-surface">
+      <div class="code-modal-header">
+        <div>
+          <p class="eyebrow">FRAGMENT SHADER SOURCE · GLSL ES 1.00</p>
+          <h3 id="code-modal-title" class="panel-title">Event Horizon</h3>
+        </div>
+        <div class="code-modal-actions">
+          <button id="btn-copy-glsl" class="subtle-btn" type="button">Copy GLSL</button>
+          <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close GLSL inspector">✕</button>
+        </div>
+      </div>
+      <pre class="code-viewer"><code id="glsl-code-output"></code></pre>
+    </div>
+  </div>
+
+  <!-- Ephemeral Toast -->
+  <div id="toast" class="toast glass-surface" role="status" aria-live="polite" hidden></div>
+
+  <script src="shaders.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
