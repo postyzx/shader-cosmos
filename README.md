@@ -2,7 +2,7 @@
 
 > Real-time WebGL2 / WebGL1 procedural GLSL fragment shader gallery and interactive uniform playground.
 
-**Live Demo:** [https://harmfuldz-netizen.github.io/shader-cosmos/](https://harmfuldz-netizen.github.io/shader-cosmos/)
+**Live Demo:** [https://postyzx.github.io/shader-cosmos/](https://postyzx.github.io/shader-cosmos/)
 
 ---
 
@@ -44,7 +44,7 @@
 Zero build step required. Clone the repository and open `index.html` in any modern browser, or serve statically:
 
 ```bash
-git clone https://github.com/harmfuldz-netizen/shader-cosmos.git
+git clone https://github.com/postyzx/shader-cosmos.git
 cd shader-cosmos
 npx serve .
 ```
@@ -63,4 +63,4 @@ shader-cosmos/
 
 ## License
 
-MIT © 2026 [POSTYZX / harmfuldz-netizen](https://github.com/harmfuldz-netizen)
+MIT © 2026 [POSTYZX (@postyzx)](https://github.com/postyzx)
